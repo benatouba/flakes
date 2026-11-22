@@ -124,6 +124,16 @@
     { "action": "external_directory", "resource": "~/.config/nix/**", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.cache/nix/**", "effect": "allow" },
 
+    // Package-manager caches and stores (uv, pnpm).
+    { "action": "external_directory", "resource": "~/.cache/uv/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.local/share/uv/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.cache/pnpm/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.local/share/pnpm/**", "effect": "allow" },
+
+    // Impermanence backing stores; key material inside is denied below.
+    { "action": "external_directory", "resource": "/persist/home/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "/mnt/@home/**", "effect": "allow" },
+
     // Project checkouts, Neovim plugin sources, skills, and scratch space.
     { "action": "external_directory", "resource": "~/projects/**", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.local/share/nvim/**", "effect": "allow" },
@@ -166,6 +176,19 @@
     { "action": "read", "resource": "/mnt/@home/*/.config/sops*/**", "effect": "deny" },
     { "action": "external_directory", "resource": "/mnt/@home/*/.local/secrets/**", "effect": "deny" },
     { "action": "read", "resource": "/mnt/@home/*/.local/secrets/**", "effect": "deny" },
+    // Keyrings and GnuPG, matching the Claude Code sandbox list.
+    { "action": "read", "resource": "~/.gnupg/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.local/share/keyrings/**", "effect": "deny" },
+    { "action": "external_directory", "resource": "~/.gnupg/**", "effect": "deny" },
+    { "action": "external_directory", "resource": "~/.local/share/keyrings/**", "effect": "deny" },
+    { "action": "read", "resource": "/persist/home/*/.gnupg/**", "effect": "deny" },
+    { "action": "read", "resource": "/persist/home/*/.local/share/keyrings/**", "effect": "deny" },
+    { "action": "external_directory", "resource": "/persist/home/*/.gnupg/**", "effect": "deny" },
+    { "action": "external_directory", "resource": "/persist/home/*/.local/share/keyrings/**", "effect": "deny" },
+    { "action": "read", "resource": "/mnt/@home/*/.gnupg/**", "effect": "deny" },
+    { "action": "read", "resource": "/mnt/@home/*/.local/share/keyrings/**", "effect": "deny" },
+    { "action": "external_directory", "resource": "/mnt/@home/*/.gnupg/**", "effect": "deny" },
+    { "action": "external_directory", "resource": "/mnt/@home/*/.local/share/keyrings/**", "effect": "deny" },
 
     // Environment files may hold credentials; templates stay readable.
     { "action": "read", "resource": "*.env", "effect": "deny" },

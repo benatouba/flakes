@@ -85,13 +85,29 @@
           ai-developer-guide = guideSkill;
           jupyter-notebook = notebookSkill;
         };
-        root = ".claude/skills";
+        # User-level skill directories, mapped to whether each skill is a real
+        # directory of linked files (true) or one directory symlink (false).
+        roots = {
+          # Claude Code and OpenCode.
+          ".claude/skills" = false;
+          # Cross-harness Agent Skills location (Codex, Gemini CLI, OpenCode).
+          ".agents/skills" = false;
+          # Antigravity CLI and Gemini CLI. Symlinked skill folders are not
+          # documented as supported, so materialise real directories.
+          ".gemini/skills" = true;
+        };
+        linkedRoots = lib.attrNames (lib.filterAttrs (_: recursive: !recursive) roots);
       in
       {
-        # One link per skill preserves references and serves both harnesses.
-        home.file = lib.mapAttrs' (
-          name: source: lib.nameValuePair "${root}/${name}" { inherit source; }
-        ) skills;
+        # One link per skill preserves references and serves every harness.
+        home.file = lib.mergeAttrsList (
+          lib.mapAttrsToList (
+            root: recursive:
+            lib.mapAttrs' (
+              name: source: lib.nameValuePair "${root}/${name}" { inherit source recursive; }
+            ) skills
+          ) roots
+        );
 
         assertions = lib.mapAttrsToList (
           name: source:
@@ -118,19 +134,24 @@
         # ThinkPad enables HM backups. Reject unmanaged skill directories and
         # symlinks before the generic link check can back up or replace them.
         home.activation.checkAgentSkillCollisions = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-          for parent in "$HOME/.claude" "$HOME/${root}"; do
-            if [[ -L "$parent" || ( -e "$parent" && ! -d "$parent" ) ]]; then
-              errorEcho "Expected a real directory for agent skills: $parent"
-              exit 1
-            fi
+          # Materialised roots hold real directories; Home Manager's own link
+          # check covers their individual files.
+          for root in ${lib.escapeShellArgs (lib.attrNames roots)}; do
+            for parent in "$HOME/''${root%/skills}" "$HOME/$root"; do
+              if [[ -L "$parent" || ( -e "$parent" && ! -d "$parent" ) ]]; then
+                errorEcho "Expected a real directory for agent skills: $parent"
+                exit 1
+              fi
+            done
           done
           currentSkillFiles="$(readlink -e -- "$newGenPath/home-files")"
           previousSkillFiles=
           if [[ -v oldGenPath ]]; then
             previousSkillFiles="$(readlink -e -- "$oldGenPath/home-files" || true)"
           fi
+          for root in ${lib.escapeShellArgs linkedRoots}; do
           for skill in ${lib.escapeShellArgs (builtins.attrNames skills)}; do
-            relative="${root}/$skill"
+            relative="$root/$skill"
             target="$HOME/$relative"
             if [[ ! -e "$target" && ! -L "$target" ]]; then
               continue
@@ -146,6 +167,7 @@
             fi
             errorEcho "Unmanaged skill in the way: $target. Move it aside before activating."
             exit 1
+          done
           done
         '';
       }
