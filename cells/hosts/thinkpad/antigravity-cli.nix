@@ -98,6 +98,10 @@ _: {
         # Unfree; prompts and workspace contents are processed by Google's cloud.
         home.packages = [ agy ];
 
+        home.sessionVariables = {
+          AGY_CLI_AUTO_COMPACT_OVERRIDE = "150K";
+        };
+
         # Same global conventions Claude Code gets via ~/.claude/CLAUDE.md.
         home.file.".gemini/AGENTS.md".source = ../../programs/claude/CLAUDE.md;
 

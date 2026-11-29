@@ -32,11 +32,6 @@ in
     system = hostCfg.system;
     modules = [
       ./_hardware.nix
-      {
-        config.nixpkgs.config.permittedInsecurePackages = [
-          "electron-39.8.10"
-        ];
-      }
       inputs.impermanence.nixosModules.impermanence
       inputs.home-manager.nixosModules.home-manager
       (
@@ -97,7 +92,6 @@ in
               branches.hmModules
               ++ hostCfg.hmModules
               ++ [
-                inputs.hyprland.homeManagerModules.default
                 (
                   { lib, ... }:
                   {

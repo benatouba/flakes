@@ -15,9 +15,6 @@ let
       };
     }
   );
-  # The pinned Sphinx hook reads a scalar, so a list builds only HTML and
-  # leaves khal's declared man output missing. Preserve both documentation outputs.
-  calendarPackage = pkgs.khal.overrideAttrs { sphinxBuilders = "html man"; };
   picker = pkgs.writeShellApplication {
     name = "mail-attach-picker";
     runtimeInputs = [ pkgs.yazi ];
@@ -45,7 +42,7 @@ let
   };
   calendarImport = pkgs.writeShellApplication {
     name = "mail-calendar-import";
-    runtimeInputs = [ calendarPackage ];
+    runtimeInputs = [ pkgs.khal ];
     text = ''
       exec ${pkgs.python3}/bin/python3 ${./calendar-import.py} "$@"
     '';
@@ -71,26 +68,30 @@ let
     name = "check-mail-tools";
     runtimeInputs = [
       pkgs.bash
+      pkgs.coreutils
       pkgs.python3
-      pkgs.python3Packages.mypy
+      pkgs.ty
       tools
       pkgs.neomutt
       pkgs.notmuch
     ];
     text = ''
-      work=$(mktemp -d)
+      scratch=$(cd -- "''${1:-''${TMPDIR:-/tmp}}" && pwd -P)
+      work=$(mktemp -d -p "$scratch" mail-tools.XXXXXXXXXX)
       trap 'rm -rf "$work"' EXIT
+      export TMPDIR="$work/tmp"
       export HOME="$work/home"
       export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
       export XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache"
-      mkdir -p "$HOME"
+      mkdir -p "$HOME" "$TMPDIR"
       export MAIL_SAVED_SEARCHES=${./searches.json}
       export MAIL_ROUTING_CONFIG=${routingFixture}
       export MAIL_SIZE_CHECK_SCRIPT=${./send-size.py}
-      mypy --cache-dir "$work/mypy" ${./attachment-picker.py}
-      mypy --cache-dir "$work/mypy" ${./calendar-import.py}
-      mypy --cache-dir "$work/mypy" ${./html.py}
-      mypy --cache-dir "$work/mypy" ${./send-size.py}
+      ty check --project ${./.} --python ${pkgs.python3}/bin/python3 \
+        ${./.}/attachment-picker.py \
+        ${./.}/calendar-import.py \
+        ${./.}/html.py \
+        ${./.}/send-size.py
       python3 -m unittest discover -s ${./tests} -v
     '';
   };
@@ -103,7 +104,7 @@ let
       html
       sendSize
     ];
-    passthru.calendar = calendarPackage;
+    passthru.calendar = pkgs.khal;
     passthru.check = check;
   };
 in

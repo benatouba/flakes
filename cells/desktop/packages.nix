@@ -36,6 +36,7 @@ _: {
           hypridle
           hyprsunset
           imagemagick
+          ghostscript # Provides the gs delegate ImageMagick uses to render PDFs.
           jq
           # Picker for capture.nix (drives grim/slurp directly).
           slurp

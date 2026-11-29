@@ -21,9 +21,16 @@
           name = "claude-code-with-context-mode";
           paths = [ claude ];
           nativeBuildInputs = [ pkgs.makeWrapper ];
+          # Make strict sandbox mode work even when launched outside a dev shell.
           postBuild = ''
             wrapProgram "$out/bin/claude" \
               --prefix CLAUDE_CODE_PLUGIN_DIRS : "${pkgs.context-mode-agent}" \
+              --prefix PATH : "${
+                lib.makeBinPath [
+                  pkgs.bubblewrap
+                  pkgs.socat
+                ]
+              }" \
               ${ghTokenArgs}
           '';
         };
@@ -36,6 +43,19 @@
         # a repository's own CLAUDE.md overrides them.
         home.file.".claude/CLAUDE.md" = {
           source = ./claude/CLAUDE.md;
+          force = true;
+        };
+
+        # PreToolUse hook referenced from the mutable ~/.claude/settings.json.
+        # Asks for sandbox escapes, SSH and recursive rm; otherwise defers.
+        home.file.".claude/hooks/command-guard" = {
+          source = lib.getExe (
+            pkgs.writeShellApplication {
+              name = "command-guard";
+              runtimeInputs = [ pkgs.jq ];
+              text = builtins.readFile ./claude/sandbox-escape-guard.sh;
+            }
+          );
           force = true;
         };
       }

@@ -196,9 +196,12 @@
     { "action": "read", "resource": "*.envrc", "effect": "deny" },
     { "action": "read", "resource": "*.env.example", "effect": "allow" },
     { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
     { "action": "edit", "resource": "*.envrc", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.example", "effect": "ask" },
     // Catches `cat .env`, `grep … .envrc` etc.; also blocks harmless commands
-    // that merely mention `.env` (e.g. `--env-file .env`).
+    // that merely mention `.env`. Use the Read tool for .env.example so an
+    // exception cannot reopen a shell command that also names a secret file.
     { "action": "shell", "resource": "*.env*", "effect": "deny" },
   ],
 }
