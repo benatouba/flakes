@@ -216,6 +216,12 @@ let
           scale = "1";
         }
         {
+          output = "desc:Dell Inc. DELL P2421 6FKZ773";
+          mode = "preferred";
+          position = "auto-right";
+          scale = "1";
+        }
+        {
           output = "desc:Lenovo Group Limited LEN C32q-20 0x01010101";
           mode = "preferred";
           position = "auto-left";
@@ -445,6 +451,11 @@ let
 
     hl.device({
       name = "cherry-usb-keyboard",
+      kb_layout = "us",
+      kb_options = "caps:swapescape, compose:menu",
+    })
+    hl.device({
+      name = "cherry-gmbh-cherry-usb-keyboard",
       kb_layout = "us",
       kb_options = "caps:swapescape, compose:menu",
     })

@@ -35,10 +35,25 @@ in
       inputs.impermanence.nixosModules.impermanence
       inputs.home-manager.nixosModules.home-manager
       (
-        { pkgs, ... }:
+        { config, pkgs, ... }:
+        let
+          espUuid = lib.removePrefix "/dev/disk/by-uuid/" config.fileSystems."/boot/efi".device;
+        in
         {
           # RTL8852AE is stable without the old rtw89 ASPM/PS workarounds on kernel 7.x.
           # Restore them (plus TLP WIFI_PWR_ON_BAT="off") if the link misbehaves.
+
+          # Let Garuda manage its own kernel and menu without enabling OS probing.
+          boot.loader.grub.extraEntries = lib.mkBefore ''
+            menuentry "Garuda Linux" --class garuda --class gnu-linux --id garuda {
+              insmod part_gpt
+              insmod fat
+              insmod chain
+              if search --no-floppy --fs-uuid --set=root ${espUuid}; then
+                chainloader /EFI/Garuda/grubx64.efi
+              fi
+            }
+          '';
 
           networking = {
             hostName = "thinkpad";
@@ -46,6 +61,9 @@ in
 
           # The user timer cannot upload until explicitly armed after a restore test.
           services.btu-owncloud-backup.enable = true;
+
+          # Needs eduroam/identity and eduroam/password in the nix-secrets sops file.
+          services.btu-eduroam.enable = true;
 
           # Unencrypted disk: random per-boot swap key (hibernation must stay off).
           # by-partuuid is mandatory — the UUID is erased on every boot.
